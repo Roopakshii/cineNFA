@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit 3 — Optimization Techniques in AI</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&family=Inter:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --border: #e2dfd8;
+    --text: #1a1917;
+    --muted: #6b6860;
+    --faint: #9b9890;
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --accent-border: #bfdbfe;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-border: #bbf7d0;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Inter', system-ui, sans-serif;
+    --serif: 'Source Serif 4', Georgia, serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: 100vh;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    overflow-y: auto;
+    z-index: 100;
+  }
+
+  .sidebar-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--faint);
+    text-transform: uppercase;
+    padding: 0 20px 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .nav-item {
+    display: block;
+    padding: 8px 20px;
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: none;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+  }
+
+  .nav-item:hover { color: var(--text); background: var(--bg); }
+  .nav-item.active { color: var(--accent); border-left: 2px solid var(--accent); background: var(--accent-bg); font-weight: 500; }
+
+  .nav-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--faint);
+    padding: 16px 20px 4px;
+  }
+
+  /* Main content */
+  .main {
+    margin-left: 220px;
+    padding: 48px 48px 80px;
+    max-width: 860px;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Typography */
+  h1 { font-family: var(--serif); font-size: 32px; font-weight: 600; line-height: 1.2; margin-bottom: 8px; }
+  h2 { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 36px 0 12px; }
+  h3 { font-size: 15px; font-weight: 600; margin: 24px 0 8px; color: var(--text); }
+  h4 { font-size: 13px; font-weight: 600; margin: 16px 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  p { margin-bottom: 10px; color: var(--muted); line-height: 1.7; }
+  ul, ol { padding-left: 20px; margin-bottom: 10px; }
+  li { color: var(--muted); line-height: 1.7; margin-bottom: 4px; }
+  strong { color: var(--text); font-weight: 600; }
+
+  .subtitle { font-size: 15px; color: var(--faint); font-family: var(--serif); font-style: italic; margin-bottom: 32px; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .card-title { font-size: 16px; font-weight: 600; color: var(--text); }
+  .card-badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; margin-left: auto; }
+
+  /* Formula boxes */
+  .formula {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.9;
+    margin: 12px 0;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .formula .comment { color: #6c7086; }
+  .formula .var { color: #89b4fa; }
+  .formula .op { color: #cba6f7; }
+
+  /* Alert boxes */
+  .alert {
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 14px 0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    border-left: 3px solid;
+  }
+  .alert-blue { background: var(--accent-bg); color: #1d4ed8; border-color: var(--accent); }
+  .alert-green { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .alert-amber { background: var(--amber-bg); color: var(--amber); border-color: #f59e0b; }
+  .alert-red { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+
+  .alert strong { color: inherit; }
+
+  /* Step blocks */
+  .steps { margin: 12px 0; }
+  .step {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 12px;
+    align-items: flex-start;
+  }
+  .step-num {
+    min-width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--accent-border);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-content p { margin-bottom: 4px; }
+
+  /* Comparison grid */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 14px 0;
+  }
+  .compare-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .compare-card h4 { font-size: 13px; font-weight: 600; color: var(--text); margin: 0 0 8px; text-transform: none; letter-spacing: 0; }
+  .compare-card p { font-size: 12.5px; margin-bottom: 6px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { background: var(--bg); padding: 10px 16px; text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+  td { padding: 10px 16px; color: var(--muted); border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td strong { color: var(--text); }
+
+  /* Q&A */
+  .qa-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .qa-type {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .qa-q { font-size: 14.5px; font-weight: 500; color: var(--text); line-height: 1.5; margin-bottom: 12px; }
+  .reveal-btn {
+    font-size: 12px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: all 0.15s;
+  }
+  .reveal-btn:hover { background: var(--bg); color: var(--text); }
+  .qa-answer {
+    display: none;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .qa-answer.open { display: block; }
+  .qa-answer p, .qa-answer li { font-size: 13.5px; }
+
+  /* Two-column */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; }
+  .col-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .col-card h4 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .col-card p, .col-card li { font-size: 13px; }
+
+  /* Highlight strip */
+  .highlight {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-bg);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+  }
+  .highlight p { color: #1d4ed8; font-size: 13.5px; margin: 0; }
+
+  /* Divider */
+  hr { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+  /* Tags */
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 20px; margin: 2px; }
+  .tag-blue { background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border); }
+  .tag-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .tag-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .tag-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+  /* Mobile */
+  @media(max-width: 720px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+    .main { margin-left: 0; padding: 24px 16px; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* Progress bar at top */
+  .topbar {
+    position: fixed;
+    top: 0; left: 220px; right: 0;
+    height: 3px;
+    background: var(--border);
+    z-index: 200;
+  }
+  .topbar-fill { height: 100%; background: var(--accent); transition: width 0.3s; }
+</style>
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-fill" id="progress" style="width:12%"></div></div>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-title">Unit 3 · AI Optimization</div>
+  <div class="nav-section-label">Foundation</div>
+  <button class="nav-item active" onclick="show('prereq',this,12)">Prerequisites</button>
+  <div class="nav-section-label">Core Topics</div>
+  <button class="nav-item" onclick="show('convex',this,25)">Convex Optimization</button>
+  <button class="nav-item" onclick="show('algos',this,40)">SGD · Adam · RMSProp</button>
+  <button class="nav-item" onclick="show('constrained',this,55)">Constrained Optimization</button>
+  <button class="nav-item" onclick="show('cost',this,70)">Cost Functions</button>
+  <button class="nav-item" onclick="show('backprop',this,85)">Backpropagation</button>
+  <div class="nav-section-label">Exam Prep</div>
+  <button class="nav-item" onclick="show('questions',this,95)">Practice Questions</button>
+  <button class="nav-item" onclick="show('mistakes',this,100)">Common Mistakes</button>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: PREREQUISITES
+══════════════════════════════════════════════════════ -->
+<div class="section active" id="sec-prereq">
+<h1>Prerequisites</h1>
+<p class="subtitle">The minimum you need from Units 1 & 2 to understand Unit 3</p>
+
+<div class="alert alert-blue">
+  <strong>Good news:</strong> You only need 6 concepts. Master these and Unit 3 becomes straightforward.
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon" style="background:#eff6ff;color:#2563eb;">∂</div>
+    <span class="card-title">1. Functions & Variables</span>
+  </div>
+  <p>A function takes an input and produces an output: <strong>f(x) = x²</strong> takes x and returns x-squared.</p>
+  <p>In ML, the "function" is your model. The "inputs" are the weights (w). The "output" is the loss (error). We want to find weights that make the output (loss) as small as possible.</p>
+  <div class="formula">f(x) = x²    → input: x,  output: x²
+Loss(w) = (ŷ - y)²  → input: w,  output: error</div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon" style="background:#eff6ff;color:#2563eb;">f'</div>
+    <span class="card-title">2. Derivatives (Rate of Change)</span>
+  </div>
+  <p>The derivative f'(x) tells you the slope of f at any point x. If the slope is positive, the function is rising. If negative, it's falling. If zero, you're at a peak or valley.</p>
+  <div class="formula">f(x) = x²   →   f'(x) = 2x
+
+At x = 3:  f'(3) = 6   → rising steeply
+At x = 0:  f'(0) = 0   → flat (minimum!)
+At x = -2: f'(-2) = -4 → falling</div>
+  <div class="alert alert-green">
+    <strong>Key insight:</strong> When the derivative = 0, you're at a minimum or maximum. This is exactly what optimization algorithms look for!
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon" style="background:#eff6ff;color:#2563eb;">∂/∂w</div>
+    <span class="card-title">3. Partial Derivatives</span>
+  </div>
+  <p>When a function has multiple inputs (w₁, w₂, w₃ ... for each weight), we take the derivative with respect to each one separately, holding others constant.</p>
+  <div class="formula">f(w₁, w₂) = w₁² + 3w₂
+
+∂f/∂w₁ = 2w₁   (treat w₂ as a constant)
+∂f/∂w₂ = 3     (treat w₁ as a constant)</div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon" style="background:#eff6ff;color:#2563eb;">∇</div>
+    <span class="card-title">4. Gradient</span>
+  </div>
+  <p>The gradient is the vector of all partial derivatives. It points in the direction of <strong>steepest increase</strong>. Optimization moves in the <strong>opposite</strong> direction (to decrease).</p>
+  <div class="formula">f(w₁, w₂) = w₁² + w₂²
+
+∇f = [∂f/∂w₁, ∂f/∂w₂] = [2w₁, 2w₂]
+
+At (w₁=3, w₂=1):  ∇f = [6, 2]
+→ The function increases fastest in direction [6,2]
+→ We move in direction [-6,-2] to decrease it</div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon" style="background:#eff6ff;color:#2563eb;">🔗</div>
+    <span class="card-title">5. Chain Rule</span>
+  </div>
+  <p>When functions are nested — f(g(x)) — the chain rule lets you compute the derivative:</p>
+  <div class="formula">If y = f(g(x)),  then  dy/dx = f'(g(x)) · g'(x)
+
+Example: y = (3x + 1)²
+Let u = 3x+1  →  y = u²
+dy/du = 2u = 2(3x+1)
+du/dx = 3
+dy/dx = 2(3x+1) · 3 = 6(3x+1)</div>
+  <div class="alert alert-amber">
+    <strong>Why this matters:</strong> Neural networks are chains of functions (layers). Backpropagation is just the chain rule applied repeatedly. Master this!
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon" style="background:#eff6ff;color:#2563eb;">[ ]</div>
+    <span class="card-title">6. Vectors & Matrices (Basics Only)</span>
+  </div>
+  <p>A <strong>vector</strong> is an ordered list of numbers: w = [w₁, w₂, w₃]. A <strong>matrix</strong> is a 2D grid of numbers. Model weights are stored as vectors/matrices. You don't need deep linear algebra — just know that operations apply element-wise or via dot products.</p>
+  <div class="formula">w = [0.5, -1.2, 0.8]    ← a weight vector (3 weights)
+∇L = [0.1, 0.3, -0.2]   ← gradient vector
+w_new = w - α·∇L = [0.5 - 0.01, -1.2 - 0.03, 0.8 + 0.02]
+       = [0.49, -1.23, 0.82]  with α = 0.1</div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: CONVEX OPTIMIZATION
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-convex">
+<h1>Convex Optimization</h1>
+<p class="subtitle">The foundation — understanding the shape of the problem</p>
+
+<div class="card">
+  <h2>What is Optimization?</h2>
+  <p>In machine learning, we want to find the model parameters (weights) that minimize the <strong>loss function</strong> — a measure of how wrong our model is.</p>
+  <div class="formula">Minimize  L(w)   where w = [w₁, w₂, ..., wₙ] are the weights</div>
+  <p>This is an optimization problem. The question is: how do we search through all possible weight values to find the best ones?</p>
+</div>
+
+<div class="card">
+  <h2>Convex Functions — Intuition</h2>
+  <div class="two-col">
+    <div class="col-card">
+      <h4 style="color:var(--green);">✓ Convex — Bowl Shape</h4>
+      <p>Like a bowl or valley. One clear lowest point. No matter where you start, rolling downhill always takes you to the same global minimum.</p>
+      <p><strong>Example:</strong> f(x) = x². Minimum at x = 0.</p>
+    </div>
+    <div class="col-card">
+      <h4 style="color:var(--red);">✗ Non-Convex — Hilly Terrain</h4>
+      <p>Multiple valleys. A ball can get stuck in a local minimum — a dip that isn't the true global lowest point.</p>
+      <p><strong>Example:</strong> Deep neural networks. Many local minima exist.</p>
+    </div>
+  </div>
+
+  <h3>The Key Property of Convex Functions</h3>
+  <div class="highlight">
+    <p>A convex function has <strong>exactly one global minimum</strong>. Any local minimum IS the global minimum. This means optimization is guaranteed to find the best solution.</p>
+  </div>
+
+  <h3>Visual Test (The Chord Test)</h3>
+  <p>Pick any two points on the graph of f. Draw a straight line (chord) between them. If the chord always lies <strong>above or on</strong> the curve, the function is convex.</p>
+</div>
+
+<div class="card">
+  <h2>Formal Definition</h2>
+  <p>A function f is convex if for all x, y and any λ between 0 and 1:</p>
+  <div class="formula">f(λx + (1-λ)y)  ≤  λf(x) + (1-λ)f(y)
+
+Left side:  the function at a point BETWEEN x and y
+Right side: a weighted average of the function values at x and y
+
+Convex means: the curve lies BELOW the chord connecting any two points.</div>
+  <div class="alert alert-amber">
+    <strong>Exam note:</strong> You don't need to memorize this definition literally — understand what it means: "the graph curves upward, like a bowl."
+  </div>
+</div>
+
+<div class="card">
+  <h2>How to Check Convexity</h2>
+
+  <h3>Single-variable function: Second Derivative Test</h3>
+  <p>If f''(x) ≥ 0 for all x, then f is convex.</p>
+  <div class="formula">f(x) = x²
+f'(x) = 2x
+f''(x) = 2  ≥ 0  →  CONVEX ✓
+
+f(x) = -x²
+f'(x) = -2x
+f''(x) = -2  < 0  →  CONCAVE ✗ (not convex)</div>
+
+  <h3>Multi-variable function: Hessian Matrix</h3>
+  <p>The Hessian H is the matrix of all second partial derivatives. If H is positive semi-definite (all eigenvalues ≥ 0), the function is convex.</p>
+  <div class="alert alert-blue">
+    <strong>Shortcut for exams:</strong> For most ML functions you'll encounter, check if the second derivative (or Hessian diagonal) is non-negative everywhere. That's usually sufficient.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Common Convex Functions in ML</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Function</th><th>Why Convex?</th><th>Used In</th></tr>
+    <tr><td><code>f(x) = x²</code></td><td>f''(x)=2 > 0</td><td>MSE Loss</td></tr>
+    <tr><td><code>f(x) = |x|</code></td><td>V-shaped, bowl-like</td><td>MAE Loss, L1 regularization</td></tr>
+    <tr><td><code>f(x) = eˣ</code></td><td>f''(x)=eˣ > 0</td><td>Softmax, log-likelihood</td></tr>
+    <tr><td><code>f(w) = ‖w‖²</code></td><td>Sum of squared terms</td><td>L2 regularization</td></tr>
+    <tr><td><code>f(x) = max(0, x)</code></td><td>Piecewise linear, convex</td><td>ReLU activation</td></tr>
+    <tr><td><code>f(x) = log(1+eˣ)</code></td><td>Smooth, curves upward</td><td>Logistic loss</td></tr>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Why It Matters in AI</h2>
+  <div class="compare-grid">
+    <div class="compare-card">
+      <h4>Linear Regression</h4>
+      <p>Loss = MSE = convex. Guaranteed global minimum. Gradient descent always finds the true best solution.</p>
+    </div>
+    <div class="compare-card">
+      <h4>Logistic Regression</h4>
+      <p>Log-loss is convex. Again, guaranteed to find the global best weights.</p>
+    </div>
+    <div class="compare-card">
+      <h4>Deep Neural Networks</h4>
+      <p>Non-convex due to multiple layers and non-linear activations. We use tricks (Adam, dropout, etc.) to navigate effectively.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: OPTIMIZATION ALGORITHMS
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-algos">
+<h1>Optimization Algorithms</h1>
+<p class="subtitle">SGD, Adam, RMSProp — how we actually train models</p>
+
+<div class="card">
+  <h2>Gradient Descent — The Core Idea</h2>
+  <p>All optimization algorithms are based on this simple idea: use the gradient to figure out which direction to move, then take a step in the opposite direction (to decrease the loss).</p>
+  <div class="formula">w_new = w_old - α · ∇L(w_old)
+
+where:
+  w    = weights (what we're optimizing)
+  α    = learning rate (step size, e.g. 0.01)
+  ∇L   = gradient of loss w.r.t. weights</div>
+  <div class="alert alert-blue">
+    <strong>Intuition:</strong> You're blindfolded on a hilly surface. You feel the slope under your feet (the gradient). You take a step downhill. Repeat. Eventually you reach a valley (minimum).
+  </div>
+</div>
+
+<div class="card">
+  <h2>Variants of Gradient Descent</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Type</th><th>Data per update</th><th>Speed</th><th>Stability</th><th>Memory</th></tr>
+    <tr><td><strong>Batch GD</strong></td><td>All N samples</td><td>Slow</td><td>Very stable</td><td>High</td></tr>
+    <tr><td><strong>Stochastic GD (SGD)</strong></td><td>1 random sample</td><td>Very fast</td><td>Noisy</td><td>Low</td></tr>
+    <tr><td><strong>Mini-batch GD</strong></td><td>32–256 samples</td><td>Balanced</td><td>Balanced</td><td>Medium</td></tr>
+  </table>
+  </div>
+  <div class="alert alert-green">
+    <strong>In practice:</strong> "SGD" in deep learning almost always means mini-batch SGD with a batch size of 32–256. True single-sample SGD is rarely used.
+  </div>
+</div>
+
+<div class="card">
+  <h2>SGD — Stochastic Gradient Descent</h2>
+  <span class="tag tag-blue">Foundational</span>
+
+  <h3>Algorithm</h3>
+  <div class="formula">For each mini-batch (x_batch, y_batch):
+  1. Compute prediction:  ŷ = model(x_batch, w)
+  2. Compute loss:        L = Loss(ŷ, y_batch)
+  3. Compute gradient:   ∇L = ∂L/∂w
+  4. Update weights:      w ← w - α · ∇L</div>
+
+  <h3>Problem: Learning Rate Sensitivity</h3>
+  <div class="two-col">
+    <div class="col-card">
+      <h4>α too large</h4>
+      <p>Overshoots the minimum. Loss bounces around or diverges. Training unstable.</p>
+    </div>
+    <div class="col-card">
+      <h4>α too small</h4>
+      <p>Takes too many steps to converge. Training becomes very slow.</p>
+    </div>
+  </div>
+
+  <h3>SGD with Momentum</h3>
+  <p>Adds a "velocity" term — a weighted average of past gradients. Smooths out noisy updates. Think of a ball rolling down a hill: it builds momentum in consistent directions.</p>
+  <div class="formula">v_t = β · v_{t-1} + (1-β) · ∇L_t
+w   ← w - α · v_t
+
+where β = momentum coefficient (typically 0.9)</div>
+  <div class="alert alert-blue">
+    <strong>Intuition:</strong> Without momentum: a marble on a corrugated surface bounces around. With momentum: the marble smooths out the bumps and rolls steadily downhill.
+  </div>
+</div>
+
+<div class="card">
+  <h2>RMSProp</h2>
+  <span class="tag tag-amber">Adaptive Learning Rate</span>
+
+  <h3>Problem it solves</h3>
+  <p>Different parameters can have very different gradient magnitudes. A single global learning rate α works poorly for all of them simultaneously. RMSProp gives each parameter its own adaptive learning rate.</p>
+
+  <h3>Algorithm</h3>
+  <div class="formula">s_t = β · s_{t-1} + (1-β) · (∇L_t)²     ← running average of squared gradients
+w   ← w - (α / √(s_t + ε)) · ∇L_t      ← adaptive update
+
+where:
+  β = decay rate (typically 0.9)
+  ε = small constant ~1e-8 (prevents ÷ by zero)</div>
+
+  <h3>Why it works</h3>
+  <div class="compare-grid">
+    <div class="compare-card">
+      <h4>Large gradient parameter</h4>
+      <p>s_t becomes large → divides by large number → effective LR gets smaller → slows down.</p>
+    </div>
+    <div class="compare-card">
+      <h4>Small gradient parameter</h4>
+      <p>s_t stays small → divides by small number → effective LR stays larger → speeds up.</p>
+    </div>
+    <div class="compare-card">
+      <h4>Result</h4>
+      <p>All parameters get "normalized" learning rates. Training is more stable across diverse parameter scales.</p>
+    </div>
+  </div>
+  <div class="alert alert-green">
+    <strong>Best use case:</strong> RNNs (recurrent neural networks) and problems with sparse gradients (e.g., NLP with rare words).
+  </div>
+</div>
+
+<div class="card">
+  <h2>Adam — Adaptive Moment Estimation</h2>
+  <span class="tag tag-green">Most Popular</span>
+
+  <h3>Adam = Momentum + RMSProp, with bias correction</h3>
+  <div class="formula">Step 1 — Momentum (first moment, mean of gradients):
+  m_t = β₁ · m_{t-1} + (1-β₁) · ∇L_t
+
+Step 2 — RMSProp (second moment, variance of gradients):
+  v_t = β₂ · v_{t-1} + (1-β₂) · (∇L_t)²
+
+Step 3 — Bias correction (fixes startup: early steps underestimate):
+  m̂_t = m_t / (1 - β₁ᵗ)
+  v̂_t = v_t / (1 - β₂ᵗ)
+
+Step 4 — Update weights:
+  w ← w - α · m̂_t / (√v̂_t + ε)
+
+Default hyperparameters: α=0.001, β₁=0.9, β₂=0.999, ε=1e-8</div>
+
+  <h3>Why bias correction matters</h3>
+  <p>At time t=1, m₁ = (1-β₁)·∇L₁ = 0.1·∇L₁ — much smaller than the true gradient. Dividing by (1-β₁¹) = 0.1 corrects this, giving m̂₁ = ∇L₁.</p>
+
+  <h3>Comparison Summary</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Optimizer</th><th>Adaptive LR?</th><th>Momentum?</th><th>Best For</th><th>Weakness</th></tr>
+    <tr><td><strong>SGD</strong></td><td>No</td><td>Optional</td><td>Simple tasks, fine-tuning</td><td>Needs careful LR tuning</td></tr>
+    <tr><td><strong>RMSProp</strong></td><td>Yes</td><td>No</td><td>RNNs, non-stationary</td><td>No momentum</td></tr>
+    <tr><td><strong>Adam</strong></td><td>Yes</td><td>Yes</td><td>Most deep learning</td><td>May generalize slightly worse than SGD+momentum in some cases</td></tr>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Worked Example: One SGD Update</h2>
+  <p>Given: f(w) = w², current w = 3, learning rate α = 0.1</p>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-content"><p>Compute gradient: f'(w) = 2w = 2(3) = 6</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-content"><p>Update: w_new = 3 − 0.1 × 6 = 3 − 0.6 = <strong>2.4</strong></p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-content"><p>New gradient: f'(2.4) = 2(2.4) = 4.8</p></div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-content"><p>Next update: w = 2.4 − 0.1 × 4.8 = <strong>1.92</strong></p></div></div>
+    <div class="step"><div class="step-num">→</div><div class="step-content"><p>Keeps moving toward 0 (the true minimum). After many steps: w → 0.</p></div></div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: CONSTRAINED OPTIMIZATION
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-constrained">
+<h1>Constrained & Unconstrained Optimization</h1>
+<p class="subtitle">When your solution must obey rules — Lagrange multipliers & Quadratic Programming</p>
+
+<div class="card">
+  <h2>Unconstrained Optimization (Review)</h2>
+  <p>Minimize f(x) with no restrictions on x. Solution condition: <strong>gradient = 0</strong></p>
+  <div class="formula">Minimize f(x)
+
+Necessary condition for minimum: ∇f(x*) = 0
+(the gradient is zero at the optimal point x*)</div>
+  <p>Example: f(x) = x² − 4x + 5 → f'(x) = 2x−4 = 0 → x* = 2</p>
+</div>
+
+<div class="card">
+  <h2>Constrained Optimization</h2>
+  <p>Now add restrictions: minimize f(x) subject to some conditions on x.</p>
+  <div class="formula">Minimize    f(x)
+Subject to  g(x) = 0   (equality constraint)
+            h(x) ≤ 0   (inequality constraint)</div>
+
+  <h3>Why constraints appear in ML</h3>
+  <ul>
+    <li>Probability sums to 1: Σpᵢ = 1</li>
+    <li>Non-negative values: wᵢ ≥ 0</li>
+    <li>Budget constraints: total cost ≤ budget</li>
+    <li>SVM: maximize margin subject to classification constraints</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Lagrange Multipliers</h2>
+  <span class="tag tag-blue">Key Method</span>
+
+  <h3>The Idea</h3>
+  <p>Instead of dealing with constraints directly, we combine the objective and the constraint into a single function called the <strong>Lagrangian</strong>, then optimize that.</p>
+
+  <h3>Setup</h3>
+  <div class="formula">Problem:    Minimize f(x, y)
+Constraint: g(x, y) = 0
+
+Lagrangian: L(x, y, λ) = f(x, y) + λ · g(x, y)
+
+where λ = Lagrange multiplier (a new variable we introduce)</div>
+
+  <h3>Solution Method</h3>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-content"><p>Write the Lagrangian: L = f(x,y) + λ·g(x,y)</p></div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-content"><p>Take partial derivatives and set to zero:<br>∂L/∂x = 0, ∂L/∂y = 0, ∂L/∂λ = 0</p></div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-content"><p>Solve the system of equations. The solution (x*, y*) is the constrained optimum.</p></div></div>
+  </div>
+
+  <h3>Worked Example</h3>
+  <p>Minimize f(x,y) = x² + y²  subject to  x + y = 1</p>
+  <div class="formula">Step 1: Lagrangian
+  L = x² + y² + λ(x + y - 1)
+
+Step 2: Partial derivatives = 0
+  ∂L/∂x = 2x + λ = 0    →  λ = -2x   ... (i)
+  ∂L/∂y = 2y + λ = 0    →  λ = -2y   ... (ii)
+  ∂L/∂λ = x + y - 1 = 0 →  x + y = 1 ... (iii)
+
+Step 3: From (i) and (ii): -2x = -2y  →  x = y
+  Substitute in (iii): x + x = 1  →  x = 1/2
+
+Solution: x* = 1/2, y* = 1/2, λ = -1
+Minimum value: f(1/2, 1/2) = 1/4 + 1/4 = 1/2</div>
+
+  <h3>Geometric Interpretation</h3>
+  <p>At the constrained optimum, the gradient of f is parallel to the gradient of g. This is why ∇f = -λ·∇g (or ∇f + λ·∇g = 0) at the solution. The contour of f just "touches" the constraint curve.</p>
+</div>
+
+<div class="card">
+  <h2>KKT Conditions (for Inequality Constraints)</h2>
+  <p>For inequality constraints h(x) ≤ 0, the Lagrangian becomes:</p>
+  <div class="formula">L = f(x) + λ·g(x) + μ·h(x)
+
+KKT Conditions (Karush-Kuhn-Tucker):
+  1. Stationarity:        ∇f + λ∇g + μ∇h = 0
+  2. Primal feasibility:  g(x) = 0,  h(x) ≤ 0
+  3. Dual feasibility:    μ ≥ 0
+  4. Complementary:       μ·h(x) = 0
+     (either the constraint is active, or μ=0)</div>
+  <div class="alert alert-amber">
+    <strong>Exam focus:</strong> Know that KKT conditions are the generalization of Lagrange multipliers to inequality constraints. SVMs use KKT conditions heavily.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Quadratic Programming (QP)</h2>
+  <span class="tag tag-amber">Important for SVMs</span>
+
+  <h3>What is it?</h3>
+  <p>A QP problem minimizes a quadratic objective subject to linear constraints:</p>
+  <div class="formula">Minimize:    (1/2)xᵀQx + cᵀx     ← quadratic in x
+Subject to:  Ax = b              ← linear equality constraints
+             Cx ≤ d              ← linear inequality constraints
+
+where Q is a matrix, c, x are vectors.</div>
+
+  <h3>Connection to SVMs</h3>
+  <p>Support Vector Machines (SVMs) find the maximum-margin hyperplane. This is a QP problem:</p>
+  <div class="formula">Minimize:    (1/2)‖w‖²
+Subject to:  yᵢ(wᵀxᵢ + b) ≥ 1   for all training points i
+
+This is exactly a QP: quadratic objective (‖w‖²) with linear constraints.</div>
+
+  <h3>Why Quadratic?</h3>
+  <p>Quadratic objectives are convex (when Q is positive semi-definite), so QP problems have guaranteed global solutions. This makes them tractable and reliable.</p>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: COST FUNCTIONS
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-cost">
+<h1>Cost Functions in Machine Learning</h1>
+<p class="subtitle">How we measure model error — the function we minimize</p>
+
+<div class="card">
+  <h2>What is a Cost Function?</h2>
+  <p>A cost function (also called loss function or objective function) measures how wrong your model's predictions are. The optimization algorithm minimizes this number by adjusting weights.</p>
+  <div class="highlight">
+    <p>Cost function = the "score" for how bad our model is. Lower score = better model. We want to minimize it.</p>
+  </div>
+  <p>For a single training example: it's called the <strong>loss</strong>.<br>
+  For the entire training set (average): it's called the <strong>cost</strong>.</p>
+</div>
+
+<div class="card">
+  <h2>Mean Squared Error (MSE) — Regression</h2>
+  <span class="tag tag-blue">Regression</span>
+
+  <div class="formula">MSE = (1/n) Σᵢ (ŷᵢ - yᵢ)²
+
+where:
+  ŷᵢ = predicted value for sample i
+  yᵢ = true (actual) value for sample i
+  n  = number of training samples</div>
+
+  <h3>Properties</h3>
+  <ul>
+    <li>Always ≥ 0. Equal to 0 only when predictions are perfect.</li>
+    <li>Squares the error → large errors are penalized much more than small errors.</li>
+    <li>Convex → gradient descent finds the global minimum.</li>
+    <li>Differentiable everywhere → easy to compute gradient.</li>
+  </ul>
+  <h3>Gradient for one weight w</h3>
+  <div class="formula">∂MSE/∂w = (2/n) Σᵢ (ŷᵢ - yᵢ) · (∂ŷᵢ/∂w)</div>
+
+  <h3>When to use MSE</h3>
+  <p>When your target is a continuous value (house prices, temperature, stock prices). Works best when errors are approximately normally distributed and you don't have many extreme outliers.</p>
+  <div class="alert alert-amber">
+    <strong>Weakness:</strong> Sensitive to outliers. One very wrong prediction can dominate the loss and pull the model off track.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Mean Absolute Error (MAE)</h2>
+  <span class="tag tag-blue">Regression</span>
+
+  <div class="formula">MAE = (1/n) Σᵢ |ŷᵢ - yᵢ|</div>
+
+  <h3>MSE vs MAE</h3>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Property</th><th>MSE</th><th>MAE</th></tr>
+    <tr><td>Outlier sensitivity</td><td>High (squares errors)</td><td>Low (linear in errors)</td></tr>
+    <tr><td>Differentiable?</td><td>Yes, everywhere</td><td>No, at zero</td></tr>
+    <tr><td>Gradient at 0</td><td>Smooth → good convergence</td><td>Subgradient needed</td></tr>
+    <tr><td>Interpretation</td><td>Average squared error</td><td>Average absolute error</td></tr>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Binary Cross-Entropy — Binary Classification</h2>
+  <span class="tag tag-green">Classification</span>
+
+  <p>Used when the output is 0 or 1 (spam/not spam, disease/no disease).</p>
+  <div class="formula">BCE = -(1/n) Σᵢ [ yᵢ·log(ŷᵢ) + (1-yᵢ)·log(1-ŷᵢ) ]
+
+where ŷᵢ ∈ (0, 1) is the predicted probability</div>
+
+  <h3>Intuition</h3>
+  <div class="two-col">
+    <div class="col-card">
+      <h4>When y = 1 (true positive)</h4>
+      <p>Loss = −log(ŷ). If ŷ → 1 (confident and correct), loss → 0. If ŷ → 0 (confident and wrong), loss → ∞.</p>
+    </div>
+    <div class="col-card">
+      <h4>When y = 0 (true negative)</h4>
+      <p>Loss = −log(1−ŷ). If ŷ → 0 (confident and correct), loss → 0. If ŷ → 1 (confident and wrong), loss → ∞.</p>
+    </div>
+  </div>
+
+  <h3>Numerical Example</h3>
+  <div class="formula">True label y = 1, predicted ŷ = 0.9
+BCE = -[1·log(0.9) + 0] = -log(0.9) ≈ 0.105   (small loss, correct)
+
+True label y = 1, predicted ŷ = 0.1
+BCE = -[1·log(0.1) + 0] = -log(0.1) ≈ 2.303   (big loss, very wrong)</div>
+</div>
+
+<div class="card">
+  <h2>Categorical Cross-Entropy — Multi-class Classification</h2>
+  <span class="tag tag-green">Classification</span>
+
+  <p>Used when output is one of K classes (cat/dog/bird, digit 0-9).</p>
+  <div class="formula">CCE = -(1/n) Σᵢ Σₖ yᵢₖ · log(ŷᵢₖ)
+
+where:
+  yᵢₖ = 1 if sample i belongs to class k, else 0 (one-hot encoding)
+  ŷᵢₖ = predicted probability of sample i being class k (from Softmax)</div>
+  <p>Simplifies to: for sample i with true class c, loss = −log(ŷᵢ꜀) — just the negative log probability assigned to the correct class.</p>
+</div>
+
+<div class="card">
+  <h2>Regularization Terms</h2>
+  <p>Added to the cost function to prevent overfitting by penalizing large weights.</p>
+
+  <h3>L2 Regularization (Ridge)</h3>
+  <div class="formula">Cost = Loss + λ·‖w‖² = Loss + λ·Σⱼ wⱼ²
+
+Effect on gradient: ∂Cost/∂w = ∂Loss/∂w + 2λ·w
+→ Shrinks weights toward zero gradually</div>
+
+  <h3>L1 Regularization (Lasso)</h3>
+  <div class="formula">Cost = Loss + λ·‖w‖₁ = Loss + λ·Σⱼ |wⱼ|
+
+Effect: Pushes some weights exactly to zero → sparse model (feature selection)</div>
+
+  <div class="table-wrap">
+  <table>
+    <tr><th>Regularization</th><th>Formula</th><th>Effect on weights</th><th>Use case</th></tr>
+    <tr><td><strong>L1 (Lasso)</strong></td><td>λ·Σ|wⱼ|</td><td>Many weights → 0 (sparse)</td><td>Feature selection</td></tr>
+    <tr><td><strong>L2 (Ridge)</strong></td><td>λ·Σwⱼ²</td><td>All weights → small</td><td>General overfitting</td></tr>
+    <tr><td><strong>Elastic Net</strong></td><td>α·L1 + (1-α)·L2</td><td>Combination</td><td>Best of both</td></tr>
+  </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: BACKPROPAGATION
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-backprop">
+<h1>Backpropagation</h1>
+<p class="subtitle">How neural networks learn — computing gradients layer by layer</p>
+
+<div class="card">
+  <h2>The Big Picture</h2>
+  <p>Training a neural network requires two passes:</p>
+  <div class="two-col">
+    <div class="col-card">
+      <h4>Forward Pass</h4>
+      <p>Input flows through the network: data → layer 1 → layer 2 → ... → output → loss.</p>
+      <p>We compute predictions and the final loss value.</p>
+    </div>
+    <div class="col-card">
+      <h4>Backward Pass (Backprop)</h4>
+      <p>Error flows backwards: loss → last layer → ... → first layer → gradients.</p>
+      <p>We compute ∂L/∂w for every weight in the network.</p>
+    </div>
+  </div>
+  <div class="alert alert-blue">
+    <strong>Core insight:</strong> Backpropagation is just the chain rule of calculus applied efficiently to all layers simultaneously.
+  </div>
+</div>
+
+<div class="card">
+  <h2>A Simple Neural Network Example</h2>
+  <p>Let's trace through a 2-layer network with one neuron per layer.</p>
+
+  <h3>Network Setup</h3>
+  <div class="formula">Input:  x
+Layer 1: z₁ = w₁·x + b₁,  a₁ = σ(z₁)   [σ = sigmoid]
+Layer 2: z₂ = w₂·a₁ + b₂, a₂ = σ(z₂)
+Output: ŷ = a₂
+Loss:   L = (ŷ - y)²   [MSE]</div>
+
+  <h3>Forward Pass (with numbers)</h3>
+  <div class="formula">Given: x=1, y=1, w₁=0.5, b₁=0, w₂=0.8, b₂=0
+
+z₁ = 0.5·1 + 0 = 0.5
+a₁ = σ(0.5) = 1/(1+e^{-0.5}) ≈ 0.622
+
+z₂ = 0.8·0.622 + 0 = 0.498
+a₂ = σ(0.498) ≈ 0.622
+
+Loss L = (0.622 - 1)² = (-0.378)² ≈ 0.143</div>
+
+  <h3>Backward Pass — Computing Gradients</h3>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-content">
+      <p><strong>Start at the loss:</strong></p>
+      <code style="font-family:var(--mono);font-size:12px;">∂L/∂ŷ = 2(ŷ-y) = 2(0.622-1) = -0.756</code>
+    </div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-content">
+      <p><strong>Through output activation (σ'(z) = σ(z)·(1-σ(z))):</strong></p>
+      <code style="font-family:var(--mono);font-size:12px;">∂L/∂z₂ = (∂L/∂ŷ)·σ'(z₂) = -0.756·0.622·(1-0.622) ≈ -0.177</code>
+    </div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-content">
+      <p><strong>Gradient for w₂:</strong></p>
+      <code style="font-family:var(--mono);font-size:12px;">∂L/∂w₂ = (∂L/∂z₂)·a₁ = -0.177·0.622 ≈ -0.110</code>
+    </div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-content">
+      <p><strong>Propagate error back through w₂ to layer 1:</strong></p>
+      <code style="font-family:var(--mono);font-size:12px;">∂L/∂a₁ = (∂L/∂z₂)·w₂ = -0.177·0.8 = -0.142</code>
+    </div></div>
+    <div class="step"><div class="step-num">5</div><div class="step-content">
+      <p><strong>Gradient for w₁:</strong></p>
+      <code style="font-family:var(--mono);font-size:12px;">∂L/∂z₁ = (∂L/∂a₁)·σ'(z₁) = -0.142·0.622·0.378 ≈ -0.033
+∂L/∂w₁ = (∂L/∂z₁)·x = -0.033·1 = -0.033</code>
+    </div></div>
+  </div>
+
+  <h3>Weight Update (with α = 0.1)</h3>
+  <div class="formula">w₂_new = w₂ - α·(∂L/∂w₂) = 0.8 - 0.1·(-0.110) = 0.811
+w₁_new = w₁ - α·(∂L/∂w₁) = 0.5 - 0.1·(-0.033) = 0.503</div>
+  <div class="alert alert-green">
+    <strong>Notice:</strong> Both weights increased slightly. The network is adjusting to predict more confidently toward the true label y=1.
+  </div>
+</div>
+
+<div class="card">
+  <h2>The Chain Rule in Backprop</h2>
+  <p>Backpropagation is just the chain rule applied to a composition of functions. For a network with layers L₁, L₂, L₃:</p>
+  <div class="formula">∂L/∂w₁ = (∂L/∂a₃)·(∂a₃/∂z₃)·(∂z₃/∂a₂)·(∂a₂/∂z₂)·(∂z₂/∂a₁)·(∂a₁/∂z₁)·(∂z₁/∂w₁)
+
+Each term is computed locally at each layer.
+They are multiplied together (chain rule) to get the total gradient.</div>
+</div>
+
+<div class="card">
+  <h2>Common Activation Functions & Their Derivatives</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Activation</th><th>Formula</th><th>Derivative</th><th>Issue</th></tr>
+    <tr><td><strong>Sigmoid</strong></td><td>σ(z) = 1/(1+e⁻ᶻ)</td><td>σ(z)·(1-σ(z))</td><td>Vanishing gradient (max 0.25)</td></tr>
+    <tr><td><strong>Tanh</strong></td><td>tanh(z) = (eᶻ-e⁻ᶻ)/(eᶻ+e⁻ᶻ)</td><td>1-tanh²(z)</td><td>Vanishing gradient</td></tr>
+    <tr><td><strong>ReLU</strong></td><td>max(0, z)</td><td>1 if z>0, else 0</td><td>Dying ReLU (when z<0 always)</td></tr>
+    <tr><td><strong>Leaky ReLU</strong></td><td>max(αz, z), α≈0.01</td><td>1 if z>0, else α</td><td>Fixes dying ReLU</td></tr>
+  </table>
+  </div>
+
+  <h3>The Vanishing Gradient Problem</h3>
+  <p>With sigmoid, the maximum gradient is 0.25. In a 10-layer network, the gradient flowing to the first layer is multiplied by 0.25 ten times: 0.25¹⁰ ≈ 0.000001. The first layers learn almost nothing.</p>
+  <div class="alert alert-red">
+    <strong>Why ReLU is preferred:</strong> ReLU has gradient 1 for all positive inputs — no shrinking. Allows gradients to flow cleanly through many layers.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Computational Graph View</h2>
+  <p>Modern frameworks (PyTorch, TensorFlow) build a computational graph during the forward pass, then traverse it in reverse during backprop — this is called automatic differentiation (autograd).</p>
+  <div class="formula">Forward:   x → [w₁] → z₁ → [σ] → a₁ → [w₂] → z₂ → [σ] → ŷ → [L] → loss
+Backward:  loss → [∂L/∂ŷ] → [∂ŷ/∂z₂] → [∂z₂/∂w₂, ∂z₂/∂a₁] → ... → ∂L/∂w₁</div>
+  <p>Each node stores its local gradient. During backprop, local gradients are multiplied with the incoming gradient from the next layer (chain rule).</p>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: PRACTICE QUESTIONS
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-questions">
+<h1>Practice Questions</h1>
+<p class="subtitle">Theory + numericals covering all Unit 3 topics. Tap to reveal step-by-step solutions.</p>
+
+<div class="alert alert-blue">Click "Show Solution" on each question for a detailed, step-by-step answer.</div>
+
+<h2>Section A — Conceptual / Theory</h2>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--accent);">Theory · Convex Optimization</div>
+  <div class="qa-q">Q1. What is a convex function? State the second-derivative test for convexity. Give two examples relevant to ML.</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <p><strong>Definition:</strong> A function f is convex if for any two points x, y and λ ∈ [0,1]: f(λx + (1-λ)y) ≤ λf(x) + (1-λ)f(y). Visually: the function looks like a bowl — it curves upward everywhere with exactly one global minimum.</p>
+    <p><strong>Second derivative test:</strong> f is convex if and only if f''(x) ≥ 0 for all x (for single variable). For multi-variable functions, the Hessian matrix must be positive semi-definite.</p>
+    <p><strong>Examples in ML:</strong></p>
+    <ul>
+      <li>MSE loss: L(w) = (ŷ-y)² → second derivative w.r.t. w is always positive → convex</li>
+      <li>L2 regularization: R(w) = ‖w‖² → sum of squared terms → convex</li>
+      <li>Logistic loss: −[y·log(ŷ) + (1-y)·log(1-ŷ)] → can be shown convex</li>
+    </ul>
+    <div class="alert alert-green" style="font-size:13px;">Key insight: Convex functions guarantee that gradient descent finds the true global minimum, not just a local one.</div>
+  </div>
+</div>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--accent);">Theory · Optimization Algorithms</div>
+  <div class="qa-q">Q2. Compare SGD, RMSProp, and Adam. When would you choose each?</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <div class="table-wrap">
+    <table>
+      <tr><th>Optimizer</th><th>Key mechanism</th><th>Best use</th></tr>
+      <tr><td>SGD</td><td>Fixed learning rate, gradient-only update</td><td>Simple tasks; with careful LR tuning; sometimes better generalization in CNNs</td></tr>
+      <tr><td>RMSProp</td><td>Per-parameter adaptive LR using running average of squared gradients</td><td>RNNs, non-stationary objectives, sparse data</td></tr>
+      <tr><td>Adam</td><td>Momentum + RMSProp + bias correction</td><td>Default for most deep learning; works well out of the box</td></tr>
+    </table>
+    </div>
+    <p><strong>Choice guidelines:</strong> Start with Adam (default). If overfitting, try SGD with momentum — it sometimes generalizes better. Use RMSProp specifically for RNNs or when you have very non-uniform gradient magnitudes across parameters.</p>
+  </div>
+</div>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--accent);">Theory · Backpropagation</div>
+  <div class="qa-q">Q3. Explain the vanishing gradient problem. Why does it occur with sigmoid, and how is it solved?</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <p><strong>What it is:</strong> In deep networks, gradients shrink exponentially as they propagate back through layers. Early layers receive near-zero gradients and therefore learn very slowly or not at all.</p>
+    <p><strong>Why sigmoid causes it:</strong> The sigmoid derivative is σ'(z) = σ(z)·(1-σ(z)), which has a maximum value of 0.25 (at z=0). In a 10-layer network:</p>
+    <div class="formula" style="font-size:12px;">Gradient at layer 1 ≈ (0.25)¹⁰ ≈ 10⁻⁶ (nearly zero)</div>
+    <p><strong>Solutions:</strong></p>
+    <ul>
+      <li><strong>ReLU activation:</strong> derivative is 1 for all positive inputs, preventing shrinkage</li>
+      <li><strong>Batch normalization:</strong> normalizes layer outputs, keeping activations in a healthy range</li>
+      <li><strong>Residual connections (ResNets):</strong> skip connections allow gradients to flow directly to earlier layers</li>
+      <li><strong>Better initialization:</strong> Xavier/He initialization keeps signal variance stable across layers</li>
+    </ul>
+  </div>
+</div>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--accent);">Theory · Cost Functions</div>
+  <div class="qa-q">Q4. Why is cross-entropy preferred over MSE for classification problems?</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <p><strong>1. MSE doesn't penalize confident wrong predictions strongly enough in classification.</strong> Consider a binary classifier predicting probability 0.99 for the wrong class. MSE loss = (0.99-0)² ≈ 0.98. Cross-entropy = -log(0.01) ≈ 4.6 — much larger, creating a stronger learning signal.</p>
+    <p><strong>2. Gradient behavior:</strong> With sigmoid output + MSE, the gradient involves σ'(z) = σ(z)(1-σ(z)), which is nearly zero for very wrong predictions (saturation). With cross-entropy, this term cancels out mathematically, giving a clean gradient of (ŷ-y) — no saturation!</p>
+    <p><strong>3. Probabilistic interpretation:</strong> Cross-entropy is the negative log-likelihood of the true class under the predicted distribution. Minimizing it is equivalent to maximum likelihood estimation — statistically principled.</p>
+    <div class="alert alert-amber" style="font-size:13px;"><strong>Rule of thumb:</strong> MSE for regression, cross-entropy for classification. Always.</div>
+  </div>
+</div>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--accent);">Theory · Constrained Optimization</div>
+  <div class="qa-q">Q5. What are Lagrange multipliers? What does the Lagrange multiplier λ represent physically?</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <p><strong>Lagrange multipliers</strong> are a method to optimize a function f(x) subject to equality constraints g(x)=0. Instead of handling the constraint directly, we form the Lagrangian: L(x,λ) = f(x) + λ·g(x), then find where all partial derivatives are zero simultaneously.</p>
+    <p><strong>Physical meaning of λ:</strong> λ measures the sensitivity of the optimal objective value to the constraint. If the constraint is g(x)=c (instead of 0), then λ = ∂f*/∂c — how much the optimal cost changes if we relax the constraint by one unit. In economics, this is called the "shadow price" of the constraint.</p>
+    <p><strong>Geometric meaning:</strong> At the optimum, the gradient of f is parallel to the gradient of g. This is expressed as ∇f = -λ·∇g. The contours of f are tangent to the constraint curve at the optimal point.</p>
+  </div>
+</div>
+
+<h2 style="margin-top:32px;">Section B — Numerical Problems</h2>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--green);">Numerical · Gradient Descent</div>
+  <div class="qa-q">Q6. Starting from w = 5, perform 3 iterations of gradient descent on f(w) = w² − 6w + 9 with learning rate α = 0.2. What is the final value of w?</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <p><strong>First, find the gradient:</strong></p>
+    <div class="formula" style="font-size:12px;">f(w) = w² - 6w + 9
+f'(w) = 2w - 6
+(True minimum: f'(w)=0 → 2w-6=0 → w*=3)</div>
+    <p><strong>Iterations:</strong></p>
+    <div class="formula" style="font-size:12px;">Iteration 1:
+  gradient = f'(5) = 2(5) - 6 = 4
+  w₁ = 5 - 0.2 × 4 = 5 - 0.8 = 4.2
+
+Iteration 2:
+  gradient = f'(4.2) = 2(4.2) - 6 = 2.4
+  w₂ = 4.2 - 0.2 × 2.4 = 4.2 - 0.48 = 3.72
+
+Iteration 3:
+  gradient = f'(3.72) = 2(3.72) - 6 = 1.44
+  w₃ = 3.72 - 0.2 × 1.44 = 3.72 - 0.288 = 3.432
+
+Final: w ≈ 3.432  (converging toward true minimum w*=3)</div>
+  </div>
+</div>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--green);">Numerical · Lagrange Multipliers</div>
+  <div class="qa-q">Q7. Minimize f(x,y) = 2x² + y² subject to the constraint x + y = 3.</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <div class="formula" style="font-size:12px;">Step 1: Write the Lagrangian
+  L(x, y, λ) = 2x² + y² + λ(x + y - 3)
+
+Step 2: Take partial derivatives and set to zero
+  ∂L/∂x = 4x + λ = 0     →  λ = -4x    ...(i)
+  ∂L/∂y = 2y + λ = 0     →  λ = -2y    ...(ii)
+  ∂L/∂λ = x + y - 3 = 0  →  x + y = 3  ...(iii)
+
+Step 3: From (i) and (ii)
+  -4x = -2y  →  y = 2x    ...(iv)
+
+Step 4: Substitute (iv) in (iii)
+  x + 2x = 3  →  3x = 3  →  x = 1
+
+Step 5: Find y and λ
+  y = 2(1) = 2
+  λ = -4(1) = -4
+
+Solution: x* = 1, y* = 2
+Minimum value: f(1,2) = 2(1)² + (2)² = 2 + 4 = 6</div>
+  </div>
+</div>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--green);">Numerical · Cross-Entropy Loss</div>
+  <div class="qa-q">Q8. A binary classifier predicts probabilities [0.9, 0.3, 0.7] for three samples with true labels [1, 0, 1]. Compute the Binary Cross-Entropy loss.</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <div class="formula" style="font-size:12px;">BCE = -(1/n) Σ [y·log(ŷ) + (1-y)·log(1-ŷ)]
+
+Sample 1: y=1, ŷ=0.9
+  loss₁ = -[1·log(0.9) + 0·log(0.1)] = -log(0.9) ≈ 0.1054
+
+Sample 2: y=0, ŷ=0.3
+  loss₂ = -[0·log(0.3) + 1·log(0.7)] = -log(0.7) ≈ 0.3567
+
+Sample 3: y=1, ŷ=0.7
+  loss₃ = -[1·log(0.7) + 0·log(0.3)] = -log(0.7) ≈ 0.3567
+
+BCE = (0.1054 + 0.3567 + 0.3567) / 3 = 0.8188 / 3 ≈ 0.273</div>
+    <div class="alert alert-green" style="font-size:12px;">Note: Sample 1 has low loss (confident and correct). Samples 2 and 3 have higher loss (less confident). The average gives the final cost.</div>
+  </div>
+</div>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--green);">Numerical · Adam Update</div>
+  <div class="qa-q">Q9. For the Adam optimizer, given: gradient g₁ = 0.5 at t=1, β₁=0.9, β₂=0.999, α=0.01, ε=10⁻⁸. Compute the first weight update.</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <div class="formula" style="font-size:12px;">Initialize: m₀=0, v₀=0, w₀=1.0 (arbitrary start)
+
+Step 1: First moment (momentum)
+  m₁ = β₁·m₀ + (1-β₁)·g₁ = 0.9·0 + 0.1·0.5 = 0.05
+
+Step 2: Second moment (RMSProp)
+  v₁ = β₂·v₀ + (1-β₂)·g₁² = 0.999·0 + 0.001·0.25 = 0.00025
+
+Step 3: Bias correction
+  m̂₁ = m₁/(1-β₁¹) = 0.05/(1-0.9) = 0.05/0.1 = 0.5
+  v̂₁ = v₁/(1-β₂¹) = 0.00025/(1-0.999) = 0.00025/0.001 = 0.25
+
+Step 4: Weight update
+  w₁ = w₀ - α·m̂₁/(√v̂₁ + ε)
+     = 1.0 - 0.01·0.5/(√0.25 + 10⁻⁸)
+     = 1.0 - 0.01·0.5/0.5
+     = 1.0 - 0.01
+     = 0.99
+
+Note: Bias correction makes m̂₁=g₁=0.5 and √v̂₁=|g₁|=0.5
+So the effective step = α·sign(g₁) = 0.01 in the first step (Adam normalizes)</div>
+  </div>
+</div>
+
+<div class="qa-item">
+  <div class="qa-type" style="color:var(--green);">Numerical · Convexity Check</div>
+  <div class="qa-q">Q10. Determine whether the following functions are convex, concave, or neither: (a) f(x) = x³, (b) f(x) = x⁴, (c) f(x) = log(x) for x > 0.</div>
+  <button class="reveal-btn" onclick="toggleAnswer(this)">Show Solution</button>
+  <div class="qa-answer">
+    <div class="formula" style="font-size:12px;">(a) f(x) = x³
+  f'(x) = 3x²
+  f''(x) = 6x
+  At x > 0: f''(x) > 0  (convex region)
+  At x < 0: f''(x) < 0  (concave region)
+  → NEITHER (not convex everywhere)
+
+(b) f(x) = x⁴
+  f'(x) = 4x³
+  f''(x) = 12x²
+  12x² ≥ 0 for ALL x (zero only at x=0)
+  → CONVEX ✓
+
+(c) f(x) = log(x), x > 0
+  f'(x) = 1/x
+  f''(x) = -1/x²
+  -1/x² < 0 for all x > 0
+  → CONCAVE (not convex)</div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SECTION: COMMON MISTAKES
+══════════════════════════════════════════════════════ -->
+<div class="section" id="sec-mistakes">
+<h1>Common Mistakes & Exam Tips</h1>
+<p class="subtitle">What trips students up — and how to avoid it</p>
+
+<div class="card">
+  <h2>Convex Optimization — Watch Out For</h2>
+
+  <div class="alert alert-red">
+    <strong>Mistake 1:</strong> "Local minimum = global minimum for all functions." WRONG. This is only true for convex functions. Non-convex functions (neural networks) can have many local minima.
+  </div>
+  <div class="alert alert-red">
+    <strong>Mistake 2:</strong> Confusing convex and concave. Convex = bowl (curves up). Concave = hill (curves down). A function with f''(x) &lt; 0 is CONCAVE (not convex).
+  </div>
+  <div class="alert alert-amber">
+    <strong>Exam tip:</strong> "Is MSE convex?" — YES. It's a quadratic function in the weights, and its second derivative is always positive. This is a very common exam question.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Gradient Descent — Watch Out For</h2>
+
+  <div class="alert alert-red">
+    <strong>Mistake 3:</strong> Using update rule w = w + α·∇L (adding instead of subtracting). We SUBTRACT the gradient to move downhill. The correct rule is w ← w − α·∇L.
+  </div>
+  <div class="alert alert-red">
+    <strong>Mistake 4:</strong> Confusing learning rate effects. Large α → overshoot → diverge. Small α → slow → not wrong, just slow. Very large α can cause the loss to explode to infinity.
+  </div>
+  <div class="alert alert-amber">
+    <strong>Exam tip:</strong> When doing numerical problems, always show each step clearly: (1) compute gradient, (2) apply update rule, (3) new value. Never skip steps.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Adam vs RMSProp vs SGD — Common Confusions</h2>
+
+  <div class="alert alert-red">
+    <strong>Mistake 5:</strong> "Adam always outperforms SGD." Not necessarily true. SGD with momentum often achieves better final generalization on image classification tasks (CNNs). Adam is better for faster convergence and NLP/transformers.
+  </div>
+  <div class="alert alert-red">
+    <strong>Mistake 6:</strong> Forgetting bias correction in Adam. Without it, early updates are biased toward zero. The correction terms m̂ = m/(1-β₁ᵗ) and v̂ = v/(1-β₂ᵗ) fix this.
+  </div>
+  <div class="alert alert-amber">
+    <strong>Memory trick for Adam:</strong> "Adam = Momentum + RMSProp + Bias Correction." Three ingredients. Know all three.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Lagrange Multipliers — Watch Out For</h2>
+
+  <div class="alert alert-red">
+    <strong>Mistake 7:</strong> Writing the Lagrangian as L = f(x) - λ·g(x) instead of L = f(x) + λ·g(x). Both forms are used in literature, but you must be consistent. If you use + sign, then ∂L/∂λ = g(x) = 0 gives you the constraint correctly.
+  </div>
+  <div class="alert alert-red">
+    <strong>Mistake 8:</strong> Forgetting to include the constraint equation (∂L/∂λ = 0) as one of the system of equations. You need as many equations as unknowns (x, y, λ).
+  </div>
+  <div class="alert alert-amber">
+    <strong>Systematic method:</strong> Always set up three things: (1) the Lagrangian, (2) all partial derivatives = 0, (3) solve the system. Don't skip steps.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Backpropagation — Watch Out For</h2>
+
+  <div class="alert alert-red">
+    <strong>Mistake 9:</strong> Confusing forward pass and backward pass. Forward pass: compute predictions. Backward pass: compute gradients. They go in opposite directions through the network.
+  </div>
+  <div class="alert alert-red">
+    <strong>Mistake 10:</strong> Forgetting to apply the chain rule at each layer. Each gradient must be multiplied by the local derivative of the activation function.
+  </div>
+  <div class="alert alert-amber">
+    <strong>Exam tip:</strong> If asked "what is the gradient of the loss w.r.t. w₁?", always apply chain rule: ∂L/∂w₁ = (∂L/∂output)·(∂output/∂hidden)·(∂hidden/∂w₁). Write out every term.
+  </div>
+</div>
+
+<div class="card">
+  <h2>Cost Functions — Watch Out For</h2>
+
+  <div class="alert alert-red">
+    <strong>Mistake 11:</strong> Using MSE for classification. MSE treats the output as a continuous value. For classification, always use cross-entropy (which uses log-probabilities).
+  </div>
+  <div class="alert alert-red">
+    <strong>Mistake 12:</strong> In cross-entropy calculations, using log base 10 instead of natural log (ln). Cross-entropy always uses natural logarithm (ln or log₂ in information theory contexts — clarify which your exam expects).
+  </div>
+</div>
+
+<div class="card">
+  <h2>High-Value Exam Points — Quick Reference</h2>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Topic</th><th>Most likely exam question</th><th>Key answer</th></tr>
+    <tr><td>Convexity</td><td>Check if f(x) is convex</td><td>Compute f''(x) ≥ 0?</td></tr>
+    <tr><td>GD</td><td>Perform N iterations of GD</td><td>w ← w − α·f'(w), step by step</td></tr>
+    <tr><td>Adam</td><td>Write Adam update equations</td><td>m, v, bias correction, update — all 4 steps</td></tr>
+    <tr><td>Lagrange</td><td>Minimize f subject to constraint</td><td>Form L, take 3 partials, solve system</td></tr>
+    <tr><td>BCE</td><td>Compute cross-entropy for given predictions</td><td>−[y·log(ŷ) + (1-y)·log(1-ŷ)], then average</td></tr>
+    <tr><td>Backprop</td><td>Compute gradient for layer 1 weight</td><td>Chain rule all the way back from loss</td></tr>
+    <tr><td>Regularization</td><td>Compare L1 vs L2</td><td>L1 → sparsity; L2 → small weights, no zeros</td></tr>
+  </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Quick Formula Sheet</h2>
+  <div class="formula">GRADIENT DESCENT:      w ← w - α·∇L
+
+SGD WITH MOMENTUM:     v_t = β·v_{t-1} + (1-β)·∇L
+                       w ← w - α·v_t
+
+RMSProp:               s_t = β·s_{t-1} + (1-β)·(∇L)²
+                       w ← w - α·∇L / √(s_t + ε)
+
+ADAM:                  m_t = β₁·m_{t-1} + (1-β₁)·∇L
+                       v_t = β₂·v_{t-1} + (1-β₂)·(∇L)²
+                       m̂ = m_t/(1-β₁ᵗ),  v̂ = v_t/(1-β₂ᵗ)
+                       w ← w - α·m̂/(√v̂ + ε)
+
+LAGRANGIAN:            L(x,λ) = f(x) + λ·g(x)
+                       ∂L/∂x = 0,  ∂L/∂λ = 0
+
+MSE:                   (1/n)·Σ(ŷ-y)²
+
+BCE:                   -(1/n)·Σ[y·log(ŷ) + (1-y)·log(1-ŷ)]
+
+L1 REG:                Cost + λ·Σ|w|
+L2 REG:                Cost + λ·Σw²
+
+SIGMOID:               σ(z) = 1/(1+e⁻ᶻ),  σ'(z) = σ(z)·(1-σ(z))
+ReLU:                  max(0,z),  derivative = 1 if z>0 else 0</div>
+</div>
+</div>
+
+</main>
+</div>
+
+<script>
+function show(id, btn, progress) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('progress').style.width = progress + '%';
+  window.scrollTo(0, 0);
+}
+
+function toggleAnswer(btn) {
+  const answer = btn.nextElementSibling;
+  const isOpen = answer.classList.contains('open');
+  answer.classList.toggle('open', !isOpen);
+  btn.textContent = isOpen ? 'Show Solution' : 'Hide Solution';
+}
+</script>
+</body>
+</html>
